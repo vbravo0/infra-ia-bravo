@@ -1,69 +1,169 @@
 {
-  "title": "Model server",
-  "uid": "model",
-  "tags": [
-    "catedra",
-    "infra-cloud-template",
-    "ia"
-  ],
-  "timezone": "browser",
-  "schemaVersion": 39,
-  "refresh": "30s",
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
   "panels": [
     {
+      "collapsed": false,
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
       "id": 1,
-      "title": "Predictions per second",
+      "title": "Throughput por Motor (RPS)",
       "type": "timeseries",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 0
-      },
       "targets": [
         {
-          "expr": "sum(rate(model_predictions_total[5m]))",
-          "legendFormat": "predictions/s"
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(rate(cve_predictions_total[1m])) by (engine)",
+          "legendFormat": "{{engine}}",
+          "refId": "A"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "line", "lineInterpolation": "smooth" },
+          "unit": "reqps"
+        }
+      }
     },
     {
+      "collapsed": false,
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
       "id": 2,
-      "title": "Prediction latency p95",
+      "title": "Latencia p95 por Motor",
       "type": "timeseries",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 0
-      },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum(rate(model_predict_seconds_bucket[5m])) by (le))",
-          "legendFormat": "p95"
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "histogram_quantile(0.95, sum(rate(cve_predict_seconds_bucket[1m])) by (le, engine))",
+          "legendFormat": "{{engine}} p95",
+          "refId": "A"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "line", "lineInterpolation": "smooth" },
+          "unit": "s"
+        }
+      }
     },
     {
-      "id": 3,
-      "title": "Replicas (HPA)",
+      "collapsed": false,
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "id": 6,
+      "title": "Uso de CPU vs Target HPA (60%)",
       "type": "timeseries",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 8
-      },
       "targets": [
         {
-          "expr": "kube_horizontalpodautoscaler_status_current_replicas{horizontalpodautoscaler=\"model\"}",
-          "legendFormat": "current"
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"default\", container=\"model\"}[1m])) / sum(kube_pod_container_resource_requests{namespace=\"default\", container=\"model\", resource=\"cpu\"}) * 100",
+          "legendFormat": "Uso Real CPU (%)",
+          "refId": "A"
         },
         {
-          "expr": "kube_horizontalpodautoscaler_status_desired_replicas{horizontalpodautoscaler=\"model\"}",
-          "legendFormat": "desired"
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "kube_horizontalpodautoscaler_spec_target_metric{horizontalpodautoscaler=\"model\", metric_name=\"cpu\"}",
+          "legendFormat": "Target HPA (60%)",
+          "refId": "B"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "line", "lineInterpolation": "smooth" },
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 60 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "id": 3,
+      "title": "Réplicas HPA (Autoescalado)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "kube_horizontalpodautoscaler_status_current_replicas{horizontalpodautoscaler=\"model\"}",
+          "legendFormat": "Réplicas Actuales",
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "kube_horizontalpodautoscaler_status_desired_replicas{horizontalpodautoscaler=\"model\"}",
+          "legendFormat": "Réplicas Deseadas",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "line", "lineInterpolation": "stepAfter" },
+          "unit": "none"
+        }
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "id": 4,
+      "title": "Discrepancias de Feedback (Drift a CRITICAL)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(cve_feedback_discrepancy_total) by (pred_severity, actual_severity)",
+          "legendFormat": "Pred: {{pred_severity}} -> Real: {{actual_severity}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "bars", "fillOpacity": 60 },
+          "unit": "short"
+        }
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "id": 5,
+      "title": "Predicciones de Baja Confianza (TF-IDF < 0.50)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(cve_low_confidence_total) by (engine)",
+          "legendFormat": "Baja confianza ({{engine}})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "line", "lineInterpolation": "smooth" },
+          "unit": "short"
+        }
+      }
     }
-  ]
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": ["mlops", "cve", "hpa"],
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "CVE Classifier - MLOps & Infraestructura",
+  "uid": "cve-classifier-mlops"
 }
