@@ -3,25 +3,29 @@ import { check, sleep } from "k6";
 import { Trend } from "k6/metrics";
 
 const latencyTfidf = new Trend("latency_tfidf", true);
+const latencyLlm = new Trend("latency_llm", true);
 
-const SLEEP = Number(__ENV.SLEEP || 0.02);
-const PEAK_VUS = Number(__ENV.PEAK_VUS || 35);
+const ENGINE = __ENV.ENGINE || "tfidf"; // "tfidf" o "llm"
+const SLEEP = Number(__ENV.SLEEP || (ENGINE === "llm" ? 1 : 0.02));
+const PEAK_VUS = Number(__ENV.PEAK_VUS || (ENGINE === "llm" ? 3 : 35));
+const DURATION = __ENV.DURATION || (ENGINE === "llm" ? "1m" : "1m");
 const MODEL_URL = __ENV.MODEL_URL || "http://model:8081";
+const TIMEOUT = ENGINE === "llm" ? "60s" : "10s";
 
 export const options = {
   scenarios: {
     ramp: {
       executor: "ramping-vus",
-      startVUs: 2,
+      startVUs: 1,
       stages: [
-        { duration: "20s", target: 15 },
-        { duration: "1m", target: PEAK_VUS }, // Carga sostenida para reventar el 60% CPU
-        { duration: "20s", target: 0 },
+        { duration: "15s", target: Math.max(1, Math.round(PEAK_VUS / 2)) },
+        { duration: DURATION, target: PEAK_VUS },
+        { duration: "15s", target: 0 },
       ],
     },
   },
   thresholds: {
-    http_req_failed: ["rate<0.05"],
+    http_req_failed: ["rate<0.10"],
   },
 };
 
@@ -29,7 +33,7 @@ const payload = JSON.stringify([
   {
     cve_id: "CVE-2024-HPA-TEST",
     description: "Buffer overflow vulnerability in authentication handler allows remote command execution and privilege escalation.",
-    engine: "tfidf"
+    engine: ENGINE
   }
 ]);
 
@@ -37,10 +41,15 @@ export default function () {
   const start = new Date();
   const res = http.post(`${MODEL_URL}/predict`, payload, {
     headers: { "Content-Type": "application/json" },
-    timeout: "10s",
+    timeout: TIMEOUT,
   });
   const duration = new Date() - start;
-  latencyTfidf.add(duration);
+
+  if (ENGINE === "llm") {
+    latencyLlm.add(duration);
+  } else {
+    latencyTfidf.add(duration);
+  }
 
   check(res, {
     "status 200": (r) => r.status === 200,

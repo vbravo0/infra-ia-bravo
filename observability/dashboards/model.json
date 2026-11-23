@@ -116,19 +116,30 @@
       "collapsed": false,
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
       "id": 4,
-      "title": "Discrepancias de Feedback (Drift a CRITICAL)",
+      "title": "Discrepancias de Feedback (2m)",
       "type": "timeseries",
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum(cve_feedback_discrepancy_total) by (pred_severity, actual_severity)",
-          "legendFormat": "Pred: {{pred_severity}} -> Real: {{actual_severity}}",
+          "expr": "sum(increase(cve_feedback_discrepancy_total[2m])) by (engine, pred_severity, actual_severity)",
+          "legendFormat": "[{{engine}}] Pred: {{pred_severity}} -> Real: {{actual_severity}}",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "custom": { "drawStyle": "bars", "fillOpacity": 60 },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "thresholdsStyle": { "mode": "line" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 2 }
+            ]
+          },
           "unit": "short"
         }
       }
@@ -137,19 +148,62 @@
       "collapsed": false,
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
       "id": 5,
-      "title": "Predicciones de Baja Confianza (TF-IDF < 0.50)",
+      "title": "Predicciones de Baja Confianza (2m)",
       "type": "timeseries",
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum(cve_low_confidence_total) by (engine)",
+          "expr": "sum(increase(cve_low_confidence_total[2m])) by (engine)",
           "legendFormat": "Baja confianza ({{engine}})",
           "refId": "A"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "custom": { "drawStyle": "line", "lineInterpolation": "smooth" },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "thresholdsStyle": { "mode": "line" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 5 }
+            ]
+          },
+          "unit": "short"
+        }
+      }
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
+      "id": 7,
+      "title": "Predicciones CRITICAL (2m)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(increase(cve_predictions_total{severity=\"CRITICAL\"}[2m])) by (engine)",
+          "legendFormat": "CRITICAL ({{engine}})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "thresholdsStyle": { "mode": "line" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 15 }
+            ]
+          },
           "unit": "short"
         }
       }
