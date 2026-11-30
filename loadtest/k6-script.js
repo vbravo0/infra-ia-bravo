@@ -6,24 +6,35 @@ const latencyTfidf = new Trend("latency_tfidf", true);
 const latencyLlm = new Trend("latency_llm", true);
 
 const ENGINE = __ENV.ENGINE || "tfidf"; // "tfidf" o "llm"
-const SLEEP = Number(__ENV.SLEEP || (ENGINE === "llm" ? 1 : 0.02));
+const SLEEP = Number(__ENV.SLEEP || 0);
+const VUS = __ENV.VUS ? Number(__ENV.VUS) : null;
 const PEAK_VUS = Number(__ENV.PEAK_VUS || (ENGINE === "llm" ? 3 : 35));
 const DURATION = __ENV.DURATION || (ENGINE === "llm" ? "1m" : "1m");
 const MODEL_URL = __ENV.MODEL_URL || "http://model:8081";
 const TIMEOUT = ENGINE === "llm" ? "60s" : "10s";
 
+const scenarios = VUS
+  ? {
+      constant: {
+        executor: "constant-vus",
+        vus: VUS,
+        duration: DURATION,
+      },
+    }
+  : {
+      ramp: {
+        executor: "ramping-vus",
+        startVUs: 1,
+        stages: [
+          { duration: "15s", target: Math.max(1, Math.round(PEAK_VUS / 2)) },
+          { duration: DURATION, target: PEAK_VUS },
+          { duration: "15s", target: 0 },
+        ],
+      },
+    };
+
 export const options = {
-  scenarios: {
-    ramp: {
-      executor: "ramping-vus",
-      startVUs: 1,
-      stages: [
-        { duration: "15s", target: Math.max(1, Math.round(PEAK_VUS / 2)) },
-        { duration: DURATION, target: PEAK_VUS },
-        { duration: "15s", target: 0 },
-      ],
-    },
-  },
+  scenarios,
   thresholds: {
     http_req_failed: ["rate<0.10"],
   },
