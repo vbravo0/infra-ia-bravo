@@ -9,53 +9,17 @@ Repositorio oficial del **Trabajo Final** de la materia **Infraestructura Tecnol
 
 ## Estructura del Repositorio
 
-```text
-infra-ia-bravo/
-├── .github/workflows/           # Pipelines CI/CD en GitHub Actions (autenticación OIDC hacia GCP)
-├── data/
-│   ├── generar_sample_1000.ipynb # Construcción de la muestra estratificada de evaluación
-│   └── sample_1000.csv          # Muestra fija de 1.000 CVEs etiquetados (NVD)
-├── db/
-│   └── schema.sql               # Esquema PostgreSQL 16 (tablas history y feedback_events)
-├── helm/                        # Charts Kubernetes (ver helm/README.md)
-│   ├── README.md
-│   └── charts/model/            # Deployment, Service, HPA, Ollama + PV y PostgreSQL
-├── loadtest/                    # Pruebas de carga, calidad LLM y alertas (ver loadtest/README.md)
-│   ├── README.md
-│   ├── alert_tests.py           # Inyección de eventos para alertas MLOps en Grafana
-│   ├── eval_llm_1000.py         # Evaluación paralela de 1.000 CVEs contra /predict (llm)
-│   ├── k6-job.yaml              # Job Kubernetes para correr k6 dentro del clúster
-│   ├── k6-script.js             # Escenarios k6: ráfaga con HPA (35 VUs) y VUs fijos
-│   └── run-matrix.sh            # Barrido automático de matriz réplicas x concurrencia
-├── model/                       # Aplicación FastAPI, entrenamiento y tests (ver model/README.md)
-│   ├── README.md
-│   ├── api/                     # Rutas HTTP (/predict, /feedback, /history, /healthz, /metrics)
-│   ├── domain/                  # Casos de uso, esquemas y contratos (SeverityPredictor, CveRepository)
-│   ├── adapters/                # Implementaciones (TF-IDF, Ollama, PostgreSQL, Prometheus, Prompt)
-│   ├── eval/                    # Quality Gate (evaluate.py), predicción batch y McNemar/Bootstrap
-│   ├── prompts/                 # System prompt activo (system_prompt.txt, prompt_hash = 9e283f04)
-│   ├── templates/               # Interfaz web mínima de consulta
-│   ├── tests/                   # Suite pytest (unitarios, contrato y evaluación estadística)
-│   ├── train.py                 # Entrenamiento TF-IDF + LogisticRegression versionado por Git SHA
-│   ├── Dockerfile               # Imagen de producción de la API
-│   └── Dockerfile.test          # Imagen aislada para tests y entrenamiento
-├── observability/
-│   ├── dashboards/              # Dashboards JSON exportados de Grafana
-│   ├── kube-prometheus-stack-values.yaml # Configuración del stack Prometheus/Grafana
-│   └── servicemonitors.yaml     # ServiceMonitor y reglas de alertas MLOps
-├── terraform/                   # Infraestructura como código en GCP con OpenTofu (ver terraform/README.md)
-│   ├── README.md
-│   ├── main.tf                  # Proveedor Google
-│   ├── variables.tf             # Variables (project_id, region, cluster_name, models_bucket_name)
-│   ├── gke.tf                   # Clúster GKE cve-cluster (1-3 nodos e2-standard-4 en us-central1)
-│   ├── storage.tf               # Bucket GCS unlu-ia-bravo-models y Artifact Registry cve-repo
-│   └── outputs.tf               # Comandos y URLs de salida
-├── docker-compose.unit.yml      # Entorno aislado de tests unitarios y entrenamiento
-├── docker-compose.integration.yml # Entorno de integración con Ollama y PostgreSQL
-└── Makefile                     # Atajos de test, entrenamiento, build y despliegue local
-```
-
-Documentación por módulo: [`model/`](model/README.md) · [`helm/`](helm/README.md) · [`terraform/`](terraform/README.md) · [`loadtest/`](loadtest/README.md).
+| Ruta | Qué contiene |
+|---|---|
+| [`model/`](model/README.md) | API FastAPI (`api/`, `domain/`, `adapters/`), entrenamiento (`train.py`), evaluación (`eval/`), prompt (`prompts/system_prompt.txt`) y tests (`tests/`). |
+| [`helm/`](helm/README.md) | Chart `helm/charts/model` con `deployment`, `service`, `hpa`, `ollama` (+ PV) y `postgres`. |
+| [`terraform/`](terraform/README.md) | Infraestructura en GCP con OpenTofu: GKE `cve-cluster` (`us-central1`, `1–3` nodos `e2-standard-4`), GCS y Artifact Registry. |
+| [`loadtest/`](loadtest/README.md) | Scripts de evaluación sobre 1.000 CVEs (`eval_llm_1000.py`), carga con `k6`, barrido de matriz y pruebas de alertas. |
+| [`db/schema.sql`](db/schema.sql) | Esquema PostgreSQL 16 (`history` y `feedback_events`). |
+| [`data/`](data/) | Muestra estratificada `sample_1000.csv` y notebook `generar_sample_1000.ipynb`. |
+| [`observability/`](observability/) | `ServiceMonitor`, reglas de alerta y dashboards JSON de Grafana. |
+| [`.github/workflows/`](.github/workflows/) | Pipelines CI/CD en GitHub Actions con autenticación OIDC hacia GCP. |
+| [`Makefile`](Makefile) / `docker-compose*.yml` | Atajos para tests aislados, entrenamiento y despliegue local. |
 
 ---
 
