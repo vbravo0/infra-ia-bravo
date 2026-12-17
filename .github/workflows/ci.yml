@@ -46,12 +46,12 @@ jobs:
         run: |
           pytest model/tests/evaluation -v --disable-warnings
 
-      - name: 7. Quality Gate (Eval TF-IDF Automatizada que frena el deploy)
+      - name: 7. Quality Gate (Eval TF-IDF sobre split test)
         env:
           PYTHONPATH: ${{ github.workspace }}/model:${{ github.workspace }}
         run: |
-          python model/eval/predict.py --model tfidf --data data/sample_1000.csv --output data/predictions_tfidf.csv
-          python model/eval/evaluate.py --pred data/predictions_tfidf.csv
+          python model/eval/predict.py --model tfidf --data data/test.csv --output data/predictions_tfidf_test.csv
+          python model/eval/evaluate.py --data data/test.csv --pred data/predictions_tfidf_test.csv --min-f1 0.55
 
       - name: 8. Autenticarse contra Google Cloud via OIDC
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
