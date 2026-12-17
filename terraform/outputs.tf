@@ -11,7 +11,7 @@ output "kubernetes_endpoint" {
 
 output "get_credentials_command" {
   description = "Comando para configurar kubectl hacia este cluster"
-  value       = "gcloud container clusters get-credentials ${google_container_cluster.primary.name} --region ${var.region} --project ${var.project_id}"
+  value       = "gcloud container clusters get-credentials ${google_container_cluster.primary.name} --zone ${var.zone} --project ${var.project_id}"
 }
 
 output "models_bucket_url" {

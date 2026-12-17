@@ -10,6 +10,12 @@ variable "region" {
   default     = "us-central1"
 }
 
+variable "zone" {
+  description = "Zona de GCP para el cluster GKE zonal (1-3 nodos totales)"
+  type        = string
+  default     = "us-central1-a"
+}
+
 variable "cluster_name" {
   description = "Nombre del cluster de GKE"
   type        = string
