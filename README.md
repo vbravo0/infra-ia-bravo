@@ -25,10 +25,10 @@ Repositorio oficial del **Trabajo Final** de la materia **Infraestructura Tecnol
 
 ## Resultados Medidos en GKE (`us-central1`, `e2-standard-4`)
 
-| Motor | Muestra (1.000 CVEs) | Ráfaga `k6` (35 VUs, HPA 2--8) | Matriz Fija (1--10 VUs) |
+| Motor | Split Test (200 CVEs) | Ráfaga `k6` (35 VUs, HPA 2--8) | Matriz Fija (1--10 VUs) |
 |---|---|---|---|
-| `TF-IDF + LogisticRegression` | `Accuracy = 0.8700`, `Macro F1 = 0.8822` | `28.99 req/s`, `p95 = 2.05 s`, HPA `2 -> 8` | `31–37 req/s`, `p95 = 39–502 ms`, `0%` errores |
-| `qwen2.5:1.5b` (`ollama`, `prompt_hash = 9e283f04`) | `Accuracy = 0.2350`, `Macro F1 = 0.1475` | `1.58 req/s`, `p95 = 60 s` (`10.86%` timeouts) | `~2.0 req/s`, `p95` hasta `4.94 s` (`19.64 s` cold start) |
+| `TF-IDF + LogisticRegression` | `Accuracy = 0.6300`, `Macro F1 = 0.5827` (`0.8874` train) | `28.99 req/s`, `p95 = 2.05 s`, HPA `2 -> 8` | `31–37 req/s`, `p95 = 39–502 ms`, `0%` errores |
+| `qwen2.5:1.5b` (`ollama`, `prompt_hash = 9e283f04`) | `Accuracy = 0.2900`, `Macro F1 = 0.1925` | `1.58 req/s`, `p95 = 60 s` (`10.86%` timeouts) | `~2.0 req/s`, `p95` hasta `4.94 s` (`19.64 s` cold start) |
 
 ---
 
